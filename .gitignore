@@ -1,0 +1,65 @@
+# Local assistant instructions and working notes
+AGENTS.md
+AGENTS.override.md
+.agents/
+.codex/
+.claude/
+CLAUDE.md
+/docs/modernisation/
+
+# Python bytecode and caches
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Virtual environments
+.venv/
+venv/
+env/
+
+# Python packaging and build output
+build/
+dist/
+*.egg-info/
+*.egg
+
+# Tests and coverage
+.ruff_cache/
+.mypy_cache/
+.pytest_cache/
+.coverage
+.coverage.*
+coverage.xml
+htmlcov/
+.tox/
+.nox/
+
+# IDE and editor files
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# Local databases, runtime data, and logs
+*.db
+*.sqlite
+*.sqlite3
+*.db-*
+*.sqlite-*
+*.sqlite3-*
+*.log
+logs/
+data/
+
+# Environment files and local secrets
+.env
+.env.*
+!.env.example
+
+# Temporary files
+.DS_Store
+Thumbs.db
+*.tmp
+*.temp
+*.bak
+~$*

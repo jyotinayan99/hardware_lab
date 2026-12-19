@@ -1,10 +1,10 @@
 #!usr/bin/env python
 import RPi.GPIO as GPIO
-import SimpleMFRC522
+from .rfid_reader import SimpleMFRC522
 
 #GPIO.setmode(GPIO.BOARD)
 
-reader = SimpleMFRC522.SimpleMFRC522()
+reader = SimpleMFRC522()
 
 #text = ''
 

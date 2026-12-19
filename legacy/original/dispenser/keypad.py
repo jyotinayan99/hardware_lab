@@ -3,12 +3,12 @@
 import RPi.GPIO as GPIO
 GPIO.setmode(GPIO.BCM)
 
-class keypad():
-    def __init__(self, columnCount = 3):
+class Keypad():
+    def __init__(self, column_count = 3):
         GPIO.setmode(GPIO.BCM)
 
         # CONSTANTS 
-        if columnCount is 3:
+        if column_count == 3:
             self.KEYPAD = [
                 [1,2,3],
                 [4,5,6],
@@ -19,7 +19,7 @@ class keypad():
             self.ROW         = [26,19,13,6]
             self.COLUMN      = [21,20,16]
         
-        elif columnCount is 4:
+        elif column_count == 4:
             self.KEYPAD = [
                 [1,2,3,"A"],
                 [4,5,6,"B"],
@@ -32,7 +32,7 @@ class keypad():
         else:
             return
      
-    def getKey(self):
+    def get_key(self):
          
         # Set all columns as output low
         for j in range(len(self.COLUMN)):
@@ -95,7 +95,7 @@ if __name__ == '__main__':
     # Loop while waiting for a keypress
     digit = None
     while digit == None:
-        digit = kp.getKey()
+        digit = kp.get_key()
      
     # Print the result
     print(digit)
