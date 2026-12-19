@@ -1,10 +1,19 @@
 import unittest
 
 from hardwarelab.domain.models import (
-    DomainError, InvalidQuantity, ItemType, Unauthorised, UserIdentity, UserRole,
+    DomainError,
+    InvalidQuantity,
+    ItemType,
+    Unauthorised,
+    UserIdentity,
+    UserRole,
 )
 from hardwarelab.domain.dispensing import (
-    DispenseLine, DispenseRequest, DispenseResult, LineOutcome, Status,
+    DispenseLine,
+    DispenseRequest,
+    DispenseResult,
+    LineOutcome,
+    Status,
 )
 from hardwarelab.domain.inventory import Inventory, InvalidState, InsufficientStock, Stock
 
@@ -36,8 +45,9 @@ class DomainTests(unittest.TestCase):
         for user in (customer, None):
             self.assertRaises(Unauthorised, self.inv.replenish, user, "a", 2)
             self.assertRaises(Unauthorised, self.inv.replace_available, user, "a", 2)
-            self.assertRaises(Unauthorised, self.inv.reconcile, user, "r", "a",
-                              recovered=1, consumed=0)
+            self.assertRaises(
+                Unauthorised, self.inv.reconcile, user, "r", "a", recovered=1, consumed=0
+            )
 
     def test_invalid_counts(self):
         for n in bad_counts:
@@ -58,11 +68,23 @@ class DomainTests(unittest.TestCase):
             self.assertRaises(DomainError, DispenseRequest, "x", customer, invalid)
         self.assertRaises(DomainError, DispenseRequest, "", customer, (a,))
 
+    def test_malformed_collections(self):
+        for invalid in (None, 1, (None,), "invalid"):
+            with self.subTest(value=invalid):
+                with self.assertRaisesRegex(DomainError, "dispensing lines"):
+                    DispenseRequest("x", customer, invalid)
+                with self.assertRaisesRegex(DomainError, "line outcomes"):
+                    DispenseResult(request, invalid)
+
     def test_outcome_matching(self):
         success = LineOutcome(a, 4, 0, 0)
-        for invalid in ((), (success,), (success, success),
-                        (success, LineOutcome(DispenseLine("b", 2), 2, 0, 0)),
-                        (success, LineOutcome(DispenseLine("c", 1), 1, 0, 0))):
+        for invalid in (
+            (),
+            (success,),
+            (success, success),
+            (success, LineOutcome(DispenseLine("b", 2), 2, 0, 0)),
+            (success, LineOutcome(DispenseLine("c", 1), 1, 0, 0)),
+        ):
             self.assertRaises(DomainError, DispenseResult, request, invalid)
         for counts in ((5, 0, 0), (2, 1, 0), (4, -1, 1), (3, 0, True)):
             self.assertRaises(DomainError, LineOutcome, a, *counts)
@@ -81,16 +103,35 @@ class DomainTests(unittest.TestCase):
             self.assertIs(result.status, expected)
 
     def test_atomic_reservation(self):
-        for line, error in ((DispenseLine("b", 2), InsufficientStock),
-                            (DispenseLine("missing", 1), DomainError)):
+        for line, error in (
+            (DispenseLine("b", 2), InsufficientStock),
+            (DispenseLine("missing", 1), DomainError),
+        ):
             invalid = DispenseRequest("r", customer, (a, line))
             self.assertRaises(error, self.inv.reserve, invalid)
             self.assertEqual(self.inv.stock("a"), Stock(6, 0, 0))
         self.inv.reserve(request)
         self.assertEqual(self.inv.stock("a"), Stock(2, 4, 0))
         self.assertRaises(InvalidState, self.inv.reserve, request)
-        self.assertRaises(InsufficientStock, self.inv.reserve,
-                          DispenseRequest("other", customer, (a,)))
+        self.assertRaises(
+            InsufficientStock, self.inv.reserve, DispenseRequest("other", customer, (a,))
+        )
+
+    def test_release_validates_request_id(self):
+        self.inv.reserve(request)
+        for invalid in (None, " ", 1, []):
+            with self.subTest(value=invalid):
+                with self.assertRaisesRegex(DomainError, "Request ID must be nonblank text"):
+                    self.inv.release(invalid)
+        self.assertEqual(self.inv.stock("a"), Stock(2, 4, 0))
+
+    def test_reconcile_validates_ids(self):
+        for invalid in (None, " ", 1, []):
+            with self.subTest(value=invalid):
+                with self.assertRaisesRegex(DomainError, "Request ID must be nonblank text"):
+                    self.inv.reconcile(operator, invalid, "a", recovered=1, consumed=0)
+                with self.assertRaisesRegex(DomainError, "Item ID must be nonblank text"):
+                    self.inv.reconcile(operator, "r", invalid, recovered=1, consumed=0)
 
     def test_release_once(self):
         self.inv.reserve(request)
@@ -115,11 +156,13 @@ class DomainTests(unittest.TestCase):
         self.assertRaises(InvalidState, self.inv.release, "r")
         self.assertEqual(self.inv.stock("b"), Stock(0, 0, 0))
         self.assertEqual(self.inv.stock("a"), Stock(3, 0, 2))
-        self.assertRaises(DomainError, self.inv.reconcile, operator, "r", "a",
-                          recovered=2, consumed=1)
+        self.assertRaises(
+            DomainError, self.inv.reconcile, operator, "r", "a", recovered=2, consumed=1
+        )
         self.inv.reconcile(operator, "r", "a", recovered=1, consumed=1)
-        self.assertRaises(InvalidState, self.inv.reconcile, operator, "r", "a",
-                          recovered=1, consumed=1)
+        self.assertRaises(
+            InvalidState, self.inv.reconcile, operator, "r", "a", recovered=1, consumed=1
+        )
         self.assertEqual(self.inv.stock("a"), Stock(4, 0, 0))
 
     def test_adjustments(self):

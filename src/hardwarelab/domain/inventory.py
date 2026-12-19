@@ -38,8 +38,12 @@ class Inventory:
         require_text(item, "Item ID")
         if item not in self._available:
             raise DomainError(f"Unknown item {item}")
-        reserved = sum(line.requested for request in self._active.values()
-                       for line in request.lines if line.item_id == item)
+        reserved = sum(
+            line.requested
+            for request in self._active.values()
+            for line in request.lines
+            if line.item_id == item
+        )
         uncertain = sum(n for (_, key), n in self._pending.items() if key == item)
         return Stock(self._available[item], reserved, uncertain)
 
@@ -67,12 +71,15 @@ class Inventory:
 
     def release(self, request_id: str) -> None:
         """Only when all units are confirmed undispensed."""
+        require_text(request_id, "Request ID")
         if request_id not in self._active:
             raise InvalidState("No active reservation")
         request = self._active[request_id]
-        self.finalise(DispenseResult(request, tuple(
-            LineOutcome(line, 0, line.requested, 0) for line in request.lines
-        )))
+        self.finalise(
+            DispenseResult(
+                request, tuple(LineOutcome(line, 0, line.requested, 0) for line in request.lines)
+            )
+        )
 
     def finalise(self, result: DispenseResult) -> None:
         if not isinstance(result, DispenseResult):
@@ -88,9 +95,12 @@ class Inventory:
         del self._active[key]
         self._closed.add(key)
 
-    def reconcile(self, user: UserIdentity, request_id: str, item: str,
-                  *, recovered: int, consumed: int) -> None:
+    def reconcile(
+        self, user: UserIdentity, request_id: str, item: str, *, recovered: int, consumed: int
+    ) -> None:
         require_role(user, UserRole.OPERATOR)
+        require_text(request_id, "Request ID")
+        require_text(item, "Item ID")
         key = request_id, item
         if key not in self._pending:
             raise InvalidState("No unresolved quantity for this request and item")

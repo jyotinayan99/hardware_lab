@@ -23,7 +23,10 @@ class DispenseRequest:
     def __post_init__(self):
         require_text(self.request_id, "Request ID")
         require_role(self.user, UserRole.CUSTOMER)
-        lines = tuple(self.lines)
+        try:
+            lines = tuple(self.lines)
+        except TypeError as exc:
+            raise DomainError("Expected an iterable of dispensing lines") from exc
         if not lines or not all(isinstance(line, DispenseLine) for line in lines):
             raise DomainError("Expected one or more dispensing lines")
         if len({line.item_id for line in lines}) != len(lines):
@@ -64,11 +67,15 @@ class DispenseResult:
     def __post_init__(self):
         if not isinstance(self.request, DispenseRequest):
             raise DomainError("Expected a dispensing request")
-        outcomes = tuple(self.outcomes)
+        try:
+            outcomes = tuple(self.outcomes)
+        except TypeError as exc:
+            raise DomainError("Expected an iterable of line outcomes") from exc
         if not all(isinstance(o, LineOutcome) for o in outcomes):
             raise DomainError("Expected line outcomes")
-        if (len(outcomes) != len(self.request.lines)
-                or {o.line for o in outcomes} != set(self.request.lines)):
+        if len(outcomes) != len(self.request.lines) or {o.line for o in outcomes} != set(
+            self.request.lines
+        ):
             raise DomainError("Each requested line needs exactly one matching outcome")
         object.__setattr__(self, "outcomes", outcomes)
 

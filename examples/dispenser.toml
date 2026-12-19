@@ -1,0 +1,11 @@
+backend = "simulation"
+
+# Site settings are used only after explicit selection and manual validation.
+# adapter = "my_dispenser"
+# database = "inventory.db"
+# manually_validated = true
+
+[simulation]
+stock = { a = 6, b = 3 }
+quantities = { a = 2, b = 1 }
+outcome = "success"

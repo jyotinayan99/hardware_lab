@@ -27,7 +27,7 @@ no three-item or keypad digit limit. Omit unwanted items and reject duplicates.
 
 Only customers may request dispensing. Operators may replace available counts,
 add positive replenishments and reconcile. Operators cannot dispense.
-Future authentication must issue trusted identities and keep raw RFID data
+The authentication service relies on a trusted lookup and keeps raw credentials
 outside the domain. Reservation settlement is an internal operation tied to
 the original customer request. Only trusted callers may report evidence.
 
@@ -40,8 +40,13 @@ Their sum is an accounting balance, not a verified physical count.
 
 1. Reserve checks every line before moving available units into one active
    request. IDs cannot be reused within an inventory, even after closure.
-2. Release only if nothing was delivered. Otherwise finalise once against
-   the exact request. Outcomes may arrive in any order, once per line.
+   This duplicate-request protection lasts only for the lifetime of the
+   in-memory inventory and does not survive process restarts.
+2. Call `release()` only after confirming that no units were dispensed.
+   Once physical actuation begins, missing or ambiguous evidence requires
+   an uncertain outcome for each affected unit. Never release stock
+   automatically on a timeout or error. Use `finalise()` once against the
+   exact request to report outcomes in any order, once per line.
    Requested = confirmed dispensed + confirmed undispensed + uncertain.
    Dispensed units leave the balance, undispensed units return to available,
    and uncertain units stay blocked by request and item. Never retry automatically.
@@ -56,9 +61,9 @@ Their sum is an accounting balance, not a verified physical count.
 5. Replacement sets only the free count. Replenishment adds new free units.
    Exclude reserved and unresolved units from both inputs to avoid counting twice.
 
-Future services and repositories must serialize competing changes, enforce
-durable unique IDs, atomically persist all affected lines and operation state,
-and recover pending work after interruption. Record reservations before actuation.
+The SQLite journal serializes writes, enforces durable unique IDs and
+records reservations before actuation. Settlement stores all lines atomically.
+Use offline recovery after interruption as described in the application guide.
 Treat missing delivery evidence as uncertainty. In-memory state alone cannot
 prevent replay across restarts or guarantee exactly-once physical delivery.
 
